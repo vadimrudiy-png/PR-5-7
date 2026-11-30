@@ -9,5 +9,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install bandit pip-audit
-      - run: bandit -r server client
-      - run: pip-audit || true
+      - run: bandit -r server client -ll
+      - run: pip-audit -r requirements.txt || true

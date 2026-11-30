@@ -10,7 +10,7 @@ def run(n, https, ca):
     t_total_start = time.perf_counter()
     for _ in range(n):
         t = time.perf_counter()
-        r = requests.get(url, verify=ca if https else True, headers={'Connection': 'close'})
+        r = requests.get(url, verify=ca if https else True, headers={'Connection': 'close'}, timeout=5)
         r.raise_for_status()
         lat.append((time.perf_counter() - t) * 1000)
     total_sec = time.perf_counter() - t_total_start

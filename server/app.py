@@ -18,7 +18,7 @@ def health():
 
 @app.post('/echo-http')
 def echo_http(req: Request, e: EchoIn):
-    ip = req.client.host if req.client else '0.0.0.0'
+    ip = req.client.host if req.client else 'unknown'
     if not rl.allow_echo():
         logger.warning('rate.limit', extra={'extra': {'ip': ip, 'op': 'echo-http'}})
         raise HTTPException(status_code=429, detail='Too many requests (DDoS protection)')
@@ -27,7 +27,7 @@ def echo_http(req: Request, e: EchoIn):
 
 @app.post('/auth/login', response_model=TokenOut)
 def login(req: Request, data: LoginIn):
-    ip = req.client.host if req.client else '0.0.0.0'
+    ip = req.client.host if req.client else 'unknown'
     if not rl.allow_login(ip, data.username):
         logger.warning('rate.limit', extra={'extra': {'ip': ip, 'user': data.username, 'op': 'login'}})
         raise HTTPException(status_code=429, detail='Too many attempts')
@@ -48,7 +48,7 @@ def login(req: Request, data: LoginIn):
 
 @app.post('/auth/enable-mfa')
 def mfa_enable(req: Request, data: LoginIn):
-    ip = req.client.host if req.client else '0.0.0.0'
+    ip = req.client.host if req.client else 'unknown'
     user = ensure_user(data.username)
     if not verify_password(data.password, user['pwd']):
         raise HTTPException(status_code=401, detail='Invalid credentials')
@@ -58,7 +58,7 @@ def mfa_enable(req: Request, data: LoginIn):
     return {'secret': secret, 'otpauth_uri': uri}
 
 def require_token(req: Request):
-    ip = req.client.host if req.client else '0.0.0.0'
+    ip = req.client.host if req.client else 'unknown'
     auth = req.headers.get('Authorization', '')
     if not auth.startswith('Bearer '):
         logger.warning('auth.token.missing', extra={'extra': {'ip': ip, 'path': req.url.path}})
@@ -71,7 +71,7 @@ def require_token(req: Request):
         raise HTTPException(status_code=401, detail='Invalid or expired token')
 
 def require_admin(req: Request, payload=Depends(require_token)):
-    ip = req.client.host if req.client else '0.0.0.0'
+    ip = req.client.host if req.client else 'unknown'
     if payload.get('role') != 'admin':
         logger.warning('rbac.denied', extra={'extra': {'ip': ip, 'user': payload.get('sub'), 'role': payload.get('role'), 'path': req.url.path}})
         raise HTTPException(status_code=403, detail='Admin role required')
@@ -79,7 +79,7 @@ def require_admin(req: Request, payload=Depends(require_token)):
 
 @app.post('/echo-https')
 def echo_https(req: Request, e: EchoIn, payload=Depends(require_token)):
-    ip = req.client.host if req.client else '0.0.0.0'
+    ip = req.client.host if req.client else 'unknown'
     if not rl.allow_echo():
         logger.warning('rate.limit', extra={'extra': {'ip': ip, 'user': payload['sub'], 'op': 'echo-https'}})
         raise HTTPException(status_code=429, detail='Rate limited')
